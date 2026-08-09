@@ -24,5 +24,8 @@
     "exif": "~0.4.0",
     "through2": "~0.6.1"
   },
-  "licence": "MIT"
+  "licence": "MIT",
+  "scripts": {
+    "test": "node --test --test-force-exit"
+  }
 }
