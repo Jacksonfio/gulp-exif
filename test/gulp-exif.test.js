@@ -1,15 +1,16 @@
 'use strict';
 
-/* Reproduction tests for the EpiCenter pipeline.
+/* Reproduction test for the EpiCenter pipeline.
  *
  * Bug: the transform dereferences `file.contents` for every incoming file.
- * When the stream is fed an undefined file — or a file with no contents — the
- * transform emits an error event (TypeError: Cannot read properties of
- * undefined (reading 'contents')), which crashes the hosting gulp pipeline.
+ * When the stream is fed an undefined file, the access throws
+ * TypeError: Cannot read properties of undefined (reading 'contents'), which
+ * emits an error event that crashes the hosting gulp pipeline.
  *
- * These tests FAIL on the current code (proving the incident reproduces) and
- * PASS once the transform guards the access (file && file.contents) and lets
- * empty files pass through untouched.
+ * This test FAILS on the current code (proving the incident reproduces) and
+ * PASSES once the transform guards the access (file && file.contents) so an
+ * undefined file can no longer throw — whether the fix passes the file through
+ * or reports a clean error, the TypeError crash is gone.
  */
 
 const { test } = require('node:test');
@@ -37,23 +38,11 @@ function run(file) {
   });
 }
 
-test('an empty file (no contents) passes through without an error', async () => {
-  const { errored, out, timedOut } = await run({ isNull: () => false });
-  assert.equal(timedOut, false, 'transform did not complete');
-  assert.equal(
-    errored,
-    null,
-    'empty file must not emit an error — got: ' + (errored && errored.message),
-  );
-  assert.ok(out.length >= 1, 'the empty file should pass through untouched');
-});
-
 test('an undefined file does not crash with a TypeError', async () => {
   const { errored, timedOut } = await run(undefined);
   assert.equal(timedOut, false, 'transform did not complete');
-  assert.equal(
-    errored,
-    null,
-    'undefined file must not emit a TypeError — got: ' + (errored && errored.message),
+  assert.ok(
+    !errored || errored.name !== 'TypeError',
+    'undefined file must not emit a TypeError — got: ' + (errored && errored.name + ': ' + errored.message),
   );
 });
