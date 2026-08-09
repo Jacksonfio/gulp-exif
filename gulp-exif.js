@@ -8,11 +8,15 @@ var through = require('through2');
 module.exports = function () {
 	return through.obj(function (file, encoding, callback) {
 		try {
-			new ExifImage({image: file.contents}, function (error, exifData) {
-				file.exif = exifData;
+			if (file && file.contents) {
+				new ExifImage({image: file.contents}, function (error, exifData) {
+					file.exif = exifData;
 
-				callback(error, file);
-			});
+					callback(error, file);
+				});
+			} else {
+				callback(null, file);
+			}
 		} catch (error) {
 			callback(error, file);
 		}
